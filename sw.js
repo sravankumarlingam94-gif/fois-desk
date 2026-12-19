@@ -1,12 +1,25 @@
-const CACHE='rakes-desk-shell-7';
-const SHELL=['./','manifest.json','icon-192.png','icon-512.png'];
+const CACHE='rakes-desk-shell-8';
+const SHELL=['./','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png','vendor/supabase.js'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL);}).then(function(){return self.skipWaiting();}));});
-self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n!==CACHE;}).map(function(n){return caches.delete(n);}));}).then(function(){return self.clients.claim();}));});
+self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n!==CACHE&&n!=='fois-pages';}).map(function(n){return caches.delete(n);}));}).then(function(){return self.clients.claim();}));});
+/* same-origin files: answer at once from the device, refresh the copy in the background */
 self.addEventListener('fetch',function(e){
   const u=new URL(e.request.url);
   if(e.request.method!=='GET'||u.origin!==location.origin) return;
-  e.respondWith(fetch(e.request).then(function(r){
-    if(r.ok){const copy=r.clone();caches.open(CACHE).then(function(c){c.put(e.request,copy);});}
-    return r;
-  }).catch(function(){return caches.match(e.request,{ignoreSearch:true}).then(function(m){return m||caches.match('./');});}));
+  e.respondWith(caches.open(CACHE).then(function(c){
+    return c.match(e.request,{ignoreSearch:true}).then(function(hit){
+      const net=fetch(e.request).then(function(r){if(r.ok){c.put(e.request,r.clone());}return r;});
+      if(hit){e.waitUntil(net.catch(function(){}));return hit;}
+      return net.catch(function(){return c.match('./');});
+    });
+  }));
+});
+/* tapping an alert opens the right page, reusing an open window when there is one */
+self.addEventListener('notificationclick',function(e){
+  e.notification.close();
+  const url=(e.notification.data&&e.notification.data.url)||'./';
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(list){
+    for(const w of list){ if('focus' in w){ w.navigate(url).catch(function(){}); return w.focus(); } }
+    return self.clients.openWindow(url);
+  }));
 });
