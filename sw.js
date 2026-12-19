@@ -1,4 +1,4 @@
-const CACHE='rakes-desk-shell-8';
+const CACHE='rakes-desk-shell-9';
 const SHELL=['./','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png','vendor/supabase.js'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL);}).then(function(){return self.skipWaiting();}));});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n!==CACHE&&n!=='fois-pages';}).map(function(n){return caches.delete(n);}));}).then(function(){return self.clients.claim();}));});
@@ -13,6 +13,11 @@ self.addEventListener('fetch',function(e){
       return net.catch(function(){return c.match('./');});
     });
   }));
+});
+/* an alert sent by the server: shown even when the app is closed */
+self.addEventListener('push',function(e){
+  let d={}; try{ d=e.data?e.data.json():{}; }catch(x){ d={body:e.data?e.data.text():''}; }
+  e.waitUntil(self.registration.showNotification(d.title||'Coal Desk',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'coal',renotify:true,vibrate:[120,60,120],data:{url:d.url||'./'}}));
 });
 /* tapping an alert opens the right page, reusing an open window when there is one */
 self.addEventListener('notificationclick',function(e){
